@@ -2,7 +2,7 @@
 
 Explore and search an OSINT findings dataset over REST and MCP.
 
-This repository is in early scaffolding: local Node/TypeScript tooling, stubs, and a Vite React shell are in place. Data normalization, search, full API/MCP tools, UI logic, and Podman packaging come in later stages.
+**Stage 4 (current):** data ingestion and normalization — Zod-validated load of `data/findings.json`, synthetic keys, case/URL/timestamp cleanup, in-memory repository. Search ranking, full API/MCP tools, UI logic, and Podman packaging come later.
 
 ## Stack
 
@@ -11,8 +11,8 @@ This repository is in early scaffolding: local Node/TypeScript tooling, stubs, a
 | Backend | Node.js + TypeScript, Express |
 | Frontend | React + Vite (`frontend/`) |
 | Validation | Zod |
-| Search / data | Placeholders (in-memory later) |
-| MCP | `@modelcontextprotocol/server` (v2 Streamable HTTP, MCP 2026-07-28) |
+| Data | In-memory repository (`src/data/`) |
+| MCP | `@modelcontextprotocol/server` (v2 Streamable HTTP, MCP 2026-07-28) — placeholder |
 | Tests | Vitest |
 | Container | Stub `Containerfile` only — full Podman later |
 
@@ -34,17 +34,17 @@ npm install --prefix frontend
 ## Run locally (dev)
 
 ```bash
-# API server (http://localhost:3000)
+# API server (http://localhost:3000) — loads + normalizes findings at boot
 npm run dev
 
 # Frontend Vite dev server (separate terminal)
 npm run dev:frontend
 ```
 
-Useful endpoints while scaffolding:
+Useful endpoints:
 
-- `GET /health` — `{ status: "ok" }`
-- `GET /api/findings` — `501` placeholder
+- `GET /health` — `{ status: "ok", findingsLoaded, findingsCount }`
+- `GET /api/findings` — `501` placeholder (Stage 5+)
 - `ALL /mcp` — `501` placeholder
 
 ## Test
@@ -53,9 +53,17 @@ Useful endpoints while scaffolding:
 npm test
 ```
 
+Ingestion tests cover duplicate ids, multi-case / null case, timestamp parse, unsafe URLs, preserved XSS/injection notes, and F-200xx near-dup flags.
+
 ## Data
 
 Dataset: [`data/findings.json`](data/findings.json). Quality notes and normalization guidance: [`docs/data-quality.md`](docs/data-quality.md).
+
+Pipeline:
+
+1. `loader.ts` — read `{_meta, findings}` envelope, Zod-validate
+2. `normalize.ts` — synthetic `key`, `caseIds[]`, UTC `observedAt`, type aliases, URL safety flags, near-dup flags (no deletes)
+3. `repository.ts` — in-memory `list` / `getById` (collision-aware) / `getByCase` / `getByKey`
 
 ## Layout
 
@@ -64,14 +72,14 @@ data/findings.json
 docs/data-quality.md
 src/
   api/routes.ts
-  data/{loader,normalize,repository}.ts
+  data/{schemas,loader,normalize,repository}.ts
   mcp/server.ts
   search/search.ts
   services/findings.ts
   types.ts
   server.ts
 frontend/          # Vite + React
-tests/             # Vitest
+tests/             # Vitest (smoke + ingestion)
 Containerfile      # stub — Podman comes later
 ```
 

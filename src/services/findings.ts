@@ -1,13 +1,24 @@
 /**
  * Application service for findings queries.
- * Implementation: later stage (wraps repository + search).
+ * Wraps the in-memory repository (search ranking comes in a later stage).
  */
+import { findingsRepository } from "../data/repository.js";
 import type { Finding } from "../types.js";
 
 export async function listFindings(): Promise<Finding[]> {
-  throw new Error("listFindings: not implemented yet");
+  return findingsRepository.list();
 }
 
-export async function getFindingsById(_id: string): Promise<Finding[]> {
-  throw new Error("getFindingsById: not implemented yet");
+export async function getFindingsById(id: string): Promise<Finding[]> {
+  return findingsRepository.getById(id);
+}
+
+export async function getFindingsByCase(caseId: string): Promise<Finding[]> {
+  return findingsRepository.getByCase(caseId);
+}
+
+export async function getFindingByKey(
+  key: string,
+): Promise<Finding | undefined> {
+  return findingsRepository.getByKey(key);
 }
